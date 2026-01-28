@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  CUSTOMER
+}
+
+model User {
+  id        String     @id @default(auto()) @map("_id") @db.ObjectId
+  email     String     @unique
+  password  String
+  name              String?
+  profilePicture    String?
+  phoneNumber       String?
+  country           String?
+  city              String?
+  isProfileComplete Boolean    @default(false)
+  role              Role       @default(CUSTOMER)
+  createdAt         DateTime   @default(now())
+  products          Product[]
+  documents         Document[]
+  customerProducts  CustomerProduct[]
+}
+
+model Product {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  description String?
+  image       String?  // Product image URL
+  category    String?  // Product category
+  price       Float    @default(0) // Deprecated, keeping for backward compatibility
+  costPrice   Float    @default(0) // Admin's cost price
+  sellPrice   Float    @default(0) // Customer-facing sell price
+  quantity    Int      @default(0)
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerProducts CustomerProduct[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CustomerProduct {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  productId String   @db.ObjectId
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quantity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  status    String   @default("Pending")
+
+}
+
+
+enum Visibility {
+  SUPER_ADMIN
+  ADMIN
+  ALL
+}
+
+model Document {
+  id         String     @id @default(auto()) @map("_id") @db.ObjectId
+  name       String
+  type       String     // PDF, DOC, XLSX
+  fileUrl    String?
+  status     String     @default("Active")
+  version    Int        @default(1)
+  visibility Visibility @default(ALL)
+  userId     String     @db.ObjectId
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model Settings {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  monthlySellTarget Int      @default(3000)
+  updatedAt         DateTime @updatedAt
+}
+
+model Visitor {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  count     Int
+  date      DateTime @default(now())
+}
+
+model PurchaseSource {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  source String
+  count  Int
+}
+
+model Notification {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  actorId     String   @db.ObjectId
+  actorName   String
+  actorRole   Role
+  actorAvatar String?
+  action      String   // e.g., "added", "deleted", "updated", "registered", "uploaded"
+  entityType  String   // e.g., "Product", "Document", "Customer", "Admin"
+  entityName  String?  // e.g., "iPhone 14"
+  details     String?  // Formatted details like "(Qty: 2, Price: $1200)"
+  visibility  Visibility @default(ADMIN)
+  createdAt   DateTime @default(now())
+}
+
+model DeviceStats {
+  id    String @id @default(auto()) @map("_id") @db.ObjectId
+  type  String // Desktop or Mobile
+  count Int
+}
