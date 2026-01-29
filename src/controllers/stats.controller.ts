@@ -764,3 +764,12 @@ export const getDashboardStats = async (req: AuthRequest, res: Response): Promis
     res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+export const getDeviceStats = async (req: AuthRequest, res: Response) => {
+    try {
+        const stats = await prisma.deviceStats.findMany();
+        res.json(stats);
+    } catch (error) {
+        res.status(500).json({ message: 'Error fetching device stats', error });
+    }
+};
